@@ -1,23 +1,23 @@
-import joi from "joi";
+import Joi from "joi";
 
 // 1. schema for creating a new order
 
-const createOrderSchema = joi.object({
-    pharmacyId: joi.string().required(),
-    drugId: joi.string().required(),
-    quantity: joi.number().integer().min(1).required(),
-    note: joi.string().max(200).optional()
+const createOrderSchema = Joi.object({
+    pharmacyId: Joi.string().required(),
+    drugId: Joi.string().required(),
+    quantity: Joi.number().integer().min(1).required(),
+    note: Joi.string().max(200).optional()
 });
 
 // schema for updating order status
 
-const updateOrderStatusSchema = joi.object({
-    status: joi.string().valid("pending", "confirmed", "ready", "pickedUp", "cancelled").required()
+const updateOrderStatusSchema = Joi.object({
+    status: Joi.string().valid("pending", "confirmed", "ready", "pickedUp", "cancelled").required()
 });
 
 // middleware function that uses the schema
 
-const validateCreateOrder = (req, res, next) => {
+export const validateCreateOrder = (req, res, next) => {
     const { error } = createOrderSchema.validate(req.body);
 
     if (error){
@@ -31,7 +31,7 @@ const validateCreateOrder = (req, res, next) => {
 
 // middleware function for status
 
-const validateUpdateOrderStatus = (req, res, next) => {
+export const validateUpdateOrderStatus = (req, res, next) => {
     const { error } = updateOrderStatusSchema.validate(req.body);
 
     if (error){
@@ -43,7 +43,3 @@ const validateUpdateOrderStatus = (req, res, next) => {
     next();
 };
 
-module.exports= {
-    validateCreateOrder,
-    validateUpdateOrderStatus
-}
