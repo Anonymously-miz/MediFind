@@ -7,13 +7,13 @@ const createOrderSchema = Joi.object({
     drugId: Joi.string().required(),
     quantity: Joi.number().integer().min(1).required(),
     note: Joi.string().max(200).optional()
-});
+}).required();
 
 // schema for updating order status
 
 const updateOrderStatusSchema = Joi.object({
     status: Joi.string().valid("pending", "confirmed", "ready", "picked_up", "cancelled").required()
-});
+}).required();
 
 // middleware function that uses the schema
 

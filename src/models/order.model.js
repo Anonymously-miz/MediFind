@@ -18,27 +18,27 @@ const orderSchema = new mongoose.Schema({
         required: true      
     },
     quantity: {
-        type: number,
+        type: Number,
         required: true,
         min: 1
     },
     totalPrice: {
-        type: number,
+        type: Number,
         required: true
     },
     status: {
-        type: string,
+        type: String,
         enum: ["pending", "confirmed", "ready", "picked_up", "cancelled"],
         default: "pending",
         required: true
     },
     pickupCode: {
-        type: string,
+        type: String,
         required: true,
         unique: true
     },
     note: {
-        type: string,
+        type: String,
         maxlength: 200
     }
     
