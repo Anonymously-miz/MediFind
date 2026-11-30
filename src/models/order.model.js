@@ -30,7 +30,6 @@ const orderSchema = new mongoose.Schema({
         type: String,
         enum: ["pending", "confirmed", "ready", "picked_up", "cancelled"],
         default: "pending",
-        required: true
     },
     pickupCode: {
         type: String,
@@ -44,8 +43,8 @@ const orderSchema = new mongoose.Schema({
     
 },
 {
-    timestamp: true
+    timestamps: true
 });
-const order = mongoose.model("order", orderSchema);
+const Order = mongoose.model("Order", orderSchema);
 
-export default order;
+export default Order;

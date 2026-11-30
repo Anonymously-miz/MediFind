@@ -1,5 +1,5 @@
 import { Router } from "express";
-import order from "../models/order.model.js";
+import Order from "../models/order.model.js";
 
 const router = Router();
 
