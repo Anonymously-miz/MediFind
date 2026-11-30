@@ -12,7 +12,7 @@ const createOrderSchema = Joi.object({
 // schema for updating order status
 
 const updateOrderStatusSchema = Joi.object({
-    status: Joi.string().valid("pending", "confirmed", "ready", "pickedUp", "cancelled").required()
+    status: Joi.string().valid("pending", "confirmed", "ready", "picked_up", "cancelled").required()
 });
 
 // middleware function that uses the schema
