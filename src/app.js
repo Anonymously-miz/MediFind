@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
-import testRoutes from "./routes/test.routes.js";
-import testModelRoutes from "./routes/testModel.routes.js"
+import orderRoutes from "./routes/order.routes.js"
+// import testOrder from "../tests/order.test.js"
 
 const app = express();
 
@@ -11,8 +11,8 @@ app.use(express.json());
 app.get("/", (req, res) => {
   res.json({ message: "MediFind API is running" });
 });
+app.use("/api/orders", orderRoutes);
+// app.use("/test/api/orders", testOrder)
 
-app.use("/api/test", testRoutes, testModelRoutes);
-// app.use("api/test", testModelRoutes)
 
 export default app;
