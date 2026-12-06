@@ -1,7 +1,12 @@
-const mongoose = require('mongoose');
 const app = require('./app');
-const { port, mongoUri } = require('./config');
+const { port } = require('./config');
+const { connectDB } = require('./config/db');
 
-mongoose.connect(mongoUri).then(() => {
-  app.listen(port, () => console.log(`API running on http://localhost:${port}`));
-});
+connectDB()
+  .then(() => {
+    app.listen(port, () => console.log(`API running on http://localhost:${port}`));
+  })
+  .catch((err) => {
+    console.error('Database connection failed:', err.message);
+    process.exit(1);
+  });
