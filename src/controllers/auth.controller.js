@@ -1,87 +1,171 @@
 const bcrypt = require('bcryptjs');
 const User = require('../models/user.model');
-const { signToken } = require('../utils/token');
-const { bcryptRounds } = require('../config');
+const RefreshToken = require('../models/refreshToken.model');
+const { signAccessToken, createRandomToken, hashToken } = require('../utils/token');
+const { normalizePhone, isValidPhone } = require('../utils/phone');
+const { success, fail } = require('../utils/response');
+const { bcryptRounds, refreshTokenDays, resetTokenMinutes } = require('../config');
 
-const ROLES = ['user', 'pharmacy_admin'];
+const PUBLIC_ROLES = ['PATIENT', 'PHARMACY']; // ADMIN is never self-registered
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^\+?\d{7,15}$/;
 
-// Removes spaces, dashes and brackets so "+232 77-123 456" matches the stored value
-function normalizePhone(value) {
-  return String(value).replace(/[\s()-]/g, '');
+// Creates a new refresh token and returns both tokens
+async function issueTokens(user) {
+  const refreshToken = createRandomToken();
+  await RefreshToken.create({
+    userId: user._id,
+    tokenHash: hashToken(refreshToken),
+    expiresAt: new Date(Date.now() + refreshTokenDays * 24 * 60 * 60 * 1000),
+  });
+  return { accessToken: signAccessToken(user), refreshToken };
 }
 
 async function register(req, res, next) {
   try {
-    const { name, email, password, role = 'user', acceptedTerms } = req.body;
-    const phone = req.body.phone ? normalizePhone(req.body.phone) : '';
+    const { fullName, email, password, role = 'PATIENT', acceptedTerms } = req.body;
+    const phone = normalizePhone(req.body.phone);
 
-    if (!name || !name.trim()) {
-      return res.status(400).json({ message: 'Name is required' });
-    }
-    if (!email || !EMAIL_RE.test(email)) {
-      return res.status(400).json({ message: 'A valid email is required' });
-    }
-    if (!phone || !PHONE_RE.test(phone)) {
-      return res.status(400).json({ message: 'A valid phone number is required' });
-    }
+    if (!fullName || !String(fullName).trim()) return fail(res, 400, 'Full name is required');
+    if (!email || !EMAIL_RE.test(email)) return fail(res, 400, 'A valid email is required');
+    if (!isValidPhone(phone)) return fail(res, 400, 'A valid phone number is required');
     if (!password || password.length < 8) {
-      return res.status(400).json({ message: 'Password must be at least 8 characters' });
+      return fail(res, 400, 'Password must be at least 8 characters');
     }
-    if (!ROLES.includes(role)) {
-      return res.status(400).json({ message: 'Role must be "user" or "pharmacy_admin"' });
-    }
+    if (!PUBLIC_ROLES.includes(role)) return fail(res, 400, 'Role must be PATIENT or PHARMACY');
     if (acceptedTerms !== true) {
-      return res.status(400).json({ message: 'You must accept the terms and privacy policy' });
+      return fail(res, 400, 'You must accept the terms and privacy policy');
     }
 
-    const hash = await bcrypt.hash(password, bcryptRounds);
     const user = await User.create({
-      name,
+      fullName: fullName.trim(),
       email,
       phone,
-      password: hash,
+      password: await bcrypt.hash(password, bcryptRounds),
       role,
       acceptedTerms: true,
       acceptedTermsAt: new Date(),
     });
 
-    res.status(201).json({ user, token: signToken(user) });
+    const tokens = await issueTokens(user);
+    return success(res, { user, tokens }, 201);
   } catch (err) {
-    if (err.code === 11000) {
-      return res.status(409).json({ message: 'Email or phone number already registered' });
-    }
+    if (err.code === 11000) return fail(res, 409, 'Email or phone number already registered');
     next(err);
   }
 }
 
-// Accepts an email or a phone number in one field called "identifier".
+// Accepts an email or phone in "identifier"
 async function login(req, res, next) {
   try {
     const { password } = req.body;
-    const raw = req.body.identifier || req.body.email || req.body.phone || '';
-    const identifier = String(raw).trim();
+    const identifier = String(req.body.identifier || req.body.email || req.body.phone || '').trim();
 
     if (!identifier || !password) {
-      return res.status(400).json({ message: 'Email or phone and password are required' });
+      return fail(res, 400, 'Email or phone and password are required');
     }
 
-    // An email contains "@", anything else is treated as a phone number
     const query = identifier.includes('@')
       ? { email: identifier.toLowerCase() }
       : { phone: normalizePhone(identifier) };
 
     const user = await User.findOne(query).select('+password');
     const valid = user && (await bcrypt.compare(password, user.password));
-    if (!valid) {
-      return res.status(401).json({ message: 'Invalid email/phone or password' });
-    }
+    if (!valid) return fail(res, 401, 'Invalid credentials');
+    if (!user.isActive) return fail(res, 403, 'Account is inactive');
 
-    res.json({ user, token: signToken(user) });
+    const tokens = await issueTokens(user);
+    return success(res, { user, tokens });
   } catch (err) {
     next(err);
   }
 }
 
-module.exports = { register, login };
+// Rotation: each refresh token works once. Using it deletes it and issues a new pair.
+async function refresh(req, res, next) {
+  try {
+    const { refreshToken } = req.body;
+    if (!refreshToken) return fail(res, 400, 'refreshToken is required');
+
+    const stored = await RefreshToken.findOneAndDelete({ tokenHash: hashToken(refreshToken) });
+    if (!stored || stored.expiresAt < new Date()) {
+      return fail(res, 401, 'Invalid or expired refresh token');
+    }
+
+    const user = await User.findById(stored.userId);
+    if (!user || !user.isActive) return fail(res, 401, 'Invalid or expired refresh token');
+
+    const tokens = await issueTokens(user);
+    return success(res, { tokens });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// With a refreshToken in the body, logs out that session only.
+// Without one, revokes every session for the user.
+async function logout(req, res, next) {
+  try {
+    const { refreshToken } = req.body || {};
+    if (refreshToken) {
+      await RefreshToken.deleteOne({ tokenHash: hashToken(refreshToken), userId: req.user.id });
+    } else {
+      await RefreshToken.deleteMany({ userId: req.user.id });
+    }
+    return success(res, { message: 'Logged out' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Always returns the same message, so it doesn't reveal which emails exist
+async function forgotPassword(req, res, next) {
+  try {
+    const email = String(req.body.email || '').toLowerCase().trim();
+    const user = email ? await User.findOne({ email }) : null;
+
+    if (user) {
+      const token = createRandomToken();
+      user.resetPasswordTokenHash = hashToken(token);
+      user.resetPasswordExpires = new Date(Date.now() + resetTokenMinutes * 60 * 1000);
+      await user.save({ validateBeforeSave: false });
+
+      // MVP: email is mocked, so the token is printed to the server console
+      console.log(`[DEV] Password reset token for ${email}: ${token}`);
+    }
+
+    return success(res, { message: 'If that account exists, a reset link has been sent' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function resetPassword(req, res, next) {
+  try {
+    const { token, password } = req.body;
+    if (!token) return fail(res, 400, 'Reset token is required');
+    if (!password || password.length < 8) {
+      return fail(res, 400, 'Password must be at least 8 characters');
+    }
+
+    const user = await User.findOne({
+      resetPasswordTokenHash: hashToken(token),
+      resetPasswordExpires: { $gt: new Date() },
+    }).select('+resetPasswordTokenHash +resetPasswordExpires');
+
+    if (!user) return fail(res, 400, 'Reset token is invalid or expired');
+
+    user.password = await bcrypt.hash(password, bcryptRounds);
+    user.resetPasswordTokenHash = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    // Sign out every session, since the password changed
+    await RefreshToken.deleteMany({ userId: user._id });
+
+    return success(res, { message: 'Password reset. Please log in again.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { register, login, refresh, logout, forgotPassword, resetPassword };
