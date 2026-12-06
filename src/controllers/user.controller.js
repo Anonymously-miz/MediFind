@@ -1,62 +1,61 @@
-const bcrypt = require('bcryptjs');
 const User = require('../models/user.model');
-const { bcryptRounds } = require('../config');
+const { normalizePhone, isValidPhone } = require('../utils/phone');
+const { success, fail } = require('../utils/response');
 
 async function getMe(req, res, next) {
   try {
     const user = await User.findById(req.user.id);
-    if (!user) return res.status(404).json({ message: 'User not found' });
-    res.json({ user });
+    if (!user) return fail(res, 404, 'User not found');
+    return success(res, { user, status: user.isActive ? 'ACTIVE' : 'INACTIVE' });
   } catch (err) {
     next(err);
   }
 }
 
-// Only name and phone can change. Email, role and password have their own rules.
 async function updateMe(req, res, next) {
   try {
     const updates = {};
-    if (req.body.name !== undefined) {
-      if (!String(req.body.name).trim()) {
-        return res.status(400).json({ message: 'Name cannot be empty' });
-      }
-      updates.name = req.body.name;
+    const { fullName, phone, photo, notificationPrefs } = req.body;
+
+    if (fullName !== undefined) {
+      if (!String(fullName).trim()) return fail(res, 400, 'Full name cannot be empty');
+      updates.fullName = String(fullName).trim();
     }
-    if (req.body.phone !== undefined) updates.phone = req.body.phone;
+
+    if (phone !== undefined) {
+      const clean = normalizePhone(phone);
+      if (!isValidPhone(clean)) return fail(res, 400, 'A valid phone number is required');
+      updates.phone = clean;
+    }
+
+    if (photo !== undefined) {
+      if (photo !== null && typeof photo !== 'string') return fail(res, 400, 'photo must be a URL');
+      updates.photo = photo;
+    }
+
+    if (notificationPrefs !== undefined) {
+      if (typeof notificationPrefs !== 'object' || notificationPrefs === null) {
+        return fail(res, 400, 'notificationPrefs must be an object');
+      }
+      for (const key of ['email', 'sms', 'push']) {
+        if (notificationPrefs[key] === undefined) continue;
+        if (typeof notificationPrefs[key] !== 'boolean') {
+          return fail(res, 400, `notificationPrefs.${key} must be true or false`);
+        }
+        updates[`notificationPrefs.${key}`] = notificationPrefs[key];
+      }
+    }
 
     const user = await User.findByIdAndUpdate(req.user.id, updates, {
       new: true,
       runValidators: true,
     });
-    if (!user) return res.status(404).json({ message: 'User not found' });
-    res.json({ user });
+    if (!user) return fail(res, 404, 'User not found');
+    return success(res, { user });
   } catch (err) {
+    if (err.code === 11000) return fail(res, 409, 'Phone number already registered');
     next(err);
   }
 }
 
-async function changePassword(req, res, next) {
-  try {
-    const { currentPassword, newPassword } = req.body;
-    if (!currentPassword || !newPassword || newPassword.length < 8) {
-      return res
-        .status(400)
-        .json({ message: 'currentPassword and a newPassword of 8+ characters are required' });
-    }
-
-    const user = await User.findById(req.user.id).select('+password');
-    if (!user) return res.status(404).json({ message: 'User not found' });
-
-    const ok = await bcrypt.compare(currentPassword, user.password);
-    if (!ok) return res.status(401).json({ message: 'Current password is incorrect' });
-
-    user.password = await bcrypt.hash(newPassword, bcryptRounds);
-    await user.save();
-
-    res.json({ message: 'Password updated' });
-  } catch (err) {
-    next(err);
-  }
-}
-
-module.exports = { getMe, updateMe, changePassword };
+module.exports = { getMe, updateMe };
