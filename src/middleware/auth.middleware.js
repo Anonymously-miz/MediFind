@@ -1,9 +1,9 @@
-const jwt = require('jsonwebtoken');
-const { jwtSecret } = require('../config');
-const { fail } = require('../utils/response');
+import jwt from 'jsonwebtoken';
+import { jwtSecret } from '../config/index.js';
+import { fail } from '../utils/response.js';
 
 // protect: missing or bad token → 401, sets req.user = { id, role, email }
-function protect(req, res, next) {
+export function protect(req, res, next) {
   const [scheme, token] = (req.headers.authorization || '').split(' ');
   if (scheme !== 'Bearer' || !token) {
     return fail(res, 401, 'Not authenticated');
@@ -18,7 +18,7 @@ function protect(req, res, next) {
 }
 
 // authorize: logged in but wrong role → 403
-function authorize(...roles) {
+export function authorize(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
       return fail(res, 403, 'Forbidden');
@@ -27,4 +27,4 @@ function authorize(...roles) {
   };
 }
 
-module.exports = { protect, authorize, authenticate: protect };
+export const authenticate = protect;

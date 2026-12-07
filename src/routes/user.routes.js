@@ -1,12 +1,12 @@
-const { Router } = require('express');
-const { protect } = require('../middleware/auth.middleware');
-const { getMe, updateMe } = require('../controllers/user.controller');
+import { Router } from 'express';
+import { protect } from '../middleware/auth.middleware.js';
+import { getMe, updateMe } from '../controllers/user.controller.js';
 
 const router = Router();
 
-router.use(protect); // every route below needs a valid access token
+router.use(protect);
 
 router.get('/me', getMe);
 router.patch('/me', updateMe);
 
-module.exports = router;
+export default router;

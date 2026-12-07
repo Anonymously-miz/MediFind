@@ -1,11 +1,11 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const userSchema = new mongoose.Schema(
   {
     fullName: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    password: { type: String, required: true, select: false }, // bcrypt hash
-    phone: { type: String, required: true, unique: true, trim: true }, // String keeps leading 0 and +
+    password: { type: String, required: true, select: false },
+    phone: { type: String, required: true, unique: true, trim: true },
     role: { type: String, enum: ['PATIENT', 'PHARMACY', 'ADMIN'], default: 'PATIENT' },
     photo: { type: String, default: null },
     notificationPrefs: {
@@ -33,4 +33,4 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model('User', userSchema);
+export default mongoose.model('User', userSchema);

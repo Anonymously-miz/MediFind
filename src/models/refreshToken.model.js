@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const refreshTokenSchema = new mongoose.Schema(
   {
@@ -9,7 +9,6 @@ const refreshTokenSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// MongoDB deletes expired refresh tokens automatically
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-module.exports = mongoose.model('RefreshToken', refreshTokenSchema);
+export default mongoose.model('RefreshToken', refreshTokenSchema);

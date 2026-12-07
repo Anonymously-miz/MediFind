@@ -1,15 +1,14 @@
-const bcrypt = require('bcryptjs');
-const User = require('../models/user.model');
-const RefreshToken = require('../models/refreshToken.model');
-const { signAccessToken, createRandomToken, hashToken } = require('../utils/token');
-const { normalizePhone, isValidPhone } = require('../utils/phone');
-const { success, fail } = require('../utils/response');
-const { bcryptRounds, refreshTokenDays, resetTokenMinutes } = require('../config');
+import bcrypt from 'bcryptjs';
+import User from '../models/user.model.js';
+import RefreshToken from '../models/refreshToken.model.js';
+import { signAccessToken, createRandomToken, hashToken } from '../utils/token.js';
+import { normalizePhone, isValidPhone } from '../utils/phone.js';
+import { success, fail } from '../utils/response.js';
+import { bcryptRounds, refreshTokenDays, resetTokenMinutes } from '../config/index.js';
 
-const PUBLIC_ROLES = ['PATIENT', 'PHARMACY']; // ADMIN is never self-registered
+const PUBLIC_ROLES = ['PATIENT', 'PHARMACY'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Creates a new refresh token and returns both tokens
 async function issueTokens(user) {
   const refreshToken = createRandomToken();
   await RefreshToken.create({
@@ -20,7 +19,7 @@ async function issueTokens(user) {
   return { accessToken: signAccessToken(user), refreshToken };
 }
 
-async function register(req, res, next) {
+export async function register(req, res, next) {
   try {
     const { fullName, email, password, role = 'PATIENT', acceptedTerms } = req.body;
     const phone = normalizePhone(req.body.phone);
@@ -54,8 +53,7 @@ async function register(req, res, next) {
   }
 }
 
-// Accepts an email or phone in "identifier"
-async function login(req, res, next) {
+export async function login(req, res, next) {
   try {
     const { password } = req.body;
     const identifier = String(req.body.identifier || req.body.email || req.body.phone || '').trim();
@@ -80,8 +78,7 @@ async function login(req, res, next) {
   }
 }
 
-// Rotation: each refresh token works once. Using it deletes it and issues a new pair.
-async function refresh(req, res, next) {
+export async function refresh(req, res, next) {
   try {
     const { refreshToken } = req.body;
     if (!refreshToken) return fail(res, 400, 'refreshToken is required');
@@ -101,9 +98,7 @@ async function refresh(req, res, next) {
   }
 }
 
-// With a refreshToken in the body, logs out that session only.
-// Without one, revokes every session for the user.
-async function logout(req, res, next) {
+export async function logout(req, res, next) {
   try {
     const { refreshToken } = req.body || {};
     if (refreshToken) {
@@ -117,8 +112,7 @@ async function logout(req, res, next) {
   }
 }
 
-// Always returns the same message, so it doesn't reveal which emails exist
-async function forgotPassword(req, res, next) {
+export async function forgotPassword(req, res, next) {
   try {
     const email = String(req.body.email || '').toLowerCase().trim();
     const user = email ? await User.findOne({ email }) : null;
@@ -139,7 +133,7 @@ async function forgotPassword(req, res, next) {
   }
 }
 
-async function resetPassword(req, res, next) {
+export async function resetPassword(req, res, next) {
   try {
     const { token, password } = req.body;
     if (!token) return fail(res, 400, 'Reset token is required');
@@ -159,7 +153,6 @@ async function resetPassword(req, res, next) {
     user.resetPasswordExpires = undefined;
     await user.save();
 
-    // Sign out every session, since the password changed
     await RefreshToken.deleteMany({ userId: user._id });
 
     return success(res, { message: 'Password reset. Please log in again.' });
@@ -167,5 +160,3 @@ async function resetPassword(req, res, next) {
     next(err);
   }
 }
-
-module.exports = { register, login, refresh, logout, forgotPassword, resetPassword };

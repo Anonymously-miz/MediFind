@@ -1,8 +1,8 @@
-const User = require('../models/user.model');
-const { normalizePhone, isValidPhone } = require('../utils/phone');
-const { success, fail } = require('../utils/response');
+import User from '../models/user.model.js';
+import { normalizePhone, isValidPhone } from '../utils/phone.js';
+import { success, fail } from '../utils/response.js';
 
-async function getMe(req, res, next) {
+export async function getMe(req, res, next) {
   try {
     const user = await User.findById(req.user.id);
     if (!user) return fail(res, 404, 'User not found');
@@ -12,7 +12,7 @@ async function getMe(req, res, next) {
   }
 }
 
-async function updateMe(req, res, next) {
+export async function updateMe(req, res, next) {
   try {
     const updates = {};
     const { fullName, phone, photo, notificationPrefs } = req.body;
@@ -57,5 +57,3 @@ async function updateMe(req, res, next) {
     next(err);
   }
 }
-
-module.exports = { getMe, updateMe };

@@ -12,13 +12,19 @@
   "name": "medifind",
   "version": "1.0.0",
   "description": "An API that connects people and pharmacies with the exact drug of their choice",
-  "main": "index.js",
+  "main": "app.js",
   "directories": {
     "doc": "docs",
     "test": "tests"
   },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js"
   },
   "author": "",
   "license": "ISC"
