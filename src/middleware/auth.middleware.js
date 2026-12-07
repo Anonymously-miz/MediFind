@@ -1,32 +1,30 @@
 const jwt = require('jsonwebtoken');
 const { jwtSecret } = require('../config');
+const { fail } = require('../utils/response');
 
-// Verifies the Bearer token and attaches { id, role } to req.user
-function authenticate(req, res, next) {
-  const header = req.headers.authorization || '';
-  const [scheme, token] = header.split(' ');
-
+// protect: missing or bad token → 401, sets req.user = { id, role, email }
+function protect(req, res, next) {
+  const [scheme, token] = (req.headers.authorization || '').split(' ');
   if (scheme !== 'Bearer' || !token) {
-    return res.status(401).json({ message: 'Missing or malformed Authorization header' });
+    return fail(res, 401, 'Not authenticated');
   }
-
   try {
     const payload = jwt.verify(token, jwtSecret);
-    req.user = { id: payload.sub, role: payload.role };
+    req.user = { id: payload.sub, role: payload.role, email: payload.email };
     next();
   } catch {
-    return res.status(401).json({ message: 'Invalid or expired token' });
+    return fail(res, 401, 'Invalid or expired token');
   }
 }
 
-// Usage: authorize('pharmacy_admin') or authorize('user', 'pharmacy_admin')
+// authorize: logged in but wrong role → 403
 function authorize(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({ message: 'Forbidden' });
+      return fail(res, 403, 'Forbidden');
     }
     next();
   };
 }
 
-module.exports = { authenticate, authorize };
+module.exports = { protect, authorize, authenticate: protect };
