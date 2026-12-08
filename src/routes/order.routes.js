@@ -1,13 +1,6 @@
 import express from "express";
-import {
-  createOrder,
-  getAllOrders,
-  getOrderById,
-  updateOrderStatus,
-  cancelOrder,
-} from "../controllers/order.controller.js";
-// Person 1 will provide these — for now import from their file
-import { protect, authorize } from "../middleware/auth.js";
+import { createOrder, getAllOrders, getOrderById, updateOrderStatus, cancelOrder } from "../controllers/order.controller.js";
+import { protect, authorize } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
