@@ -1,8 +1,6 @@
 import express from "express";
 import cors from "cors";
 import medicationRoutes from "./routes/medication.routes.js";
-import testRoutes from "./routes/test.routes.js";
-import testModelRoutes from "./routes/testModel.routes.js"
 
 
 const app = express();
@@ -16,7 +14,7 @@ app.get("/", (req, res) => {
 
 app.use("/v1/medications", medicationRoutes);
 
-app.use("/api/test", testRoutes, testModelRoutes);
-// app.use("api/test", testModelRoutes)
+app.use("/api/orders", orderRoutes);
+// app.use("/test/api/orders", testOrder)
 
 export default app;
