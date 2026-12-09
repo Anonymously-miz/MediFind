@@ -1,6 +1,6 @@
 import Order from "../models/order.model.js";
 import Pharmacy from "../models/pharmacy.model.js";
-import Medication from "../models/drug.model.js";
+import Medication from "../models/medication.model.js";
 import { validateCreateOrder, validateUpdateStatus } from "../validation/order.validation.js";
 import { generatePickupCode } from "../utils/generatePickupCode.js";
 import { calculateTotal } from "../utils/calculateTotal.js";
