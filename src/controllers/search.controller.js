@@ -1,6 +1,7 @@
 import * as searchService from '../services/search.service.js';
 import { sendSuccess } from '../utils/response.js';
  
+//search controllers
 export const searchMedications = async (req, res) => {
   const { results, total, matchType, didYouMean, pagination } = await searchService.searchMedications(req.validatedQuery);
   return sendSuccess(res, { data: { results, total, matchType, didYouMean }, pagination });
