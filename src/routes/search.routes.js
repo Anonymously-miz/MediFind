@@ -9,7 +9,7 @@ import {
  
 const router = Router();
  
-// Every search route needs a logged-in user (PATIENT, PHARMACY or ADMIN)
+// Every search route needs a user logged-in (PATIENT, PHARMACY or ADMIN)
 router.use(protect);
  
 router.get('/', validateSearch, searchController.searchMedications);
