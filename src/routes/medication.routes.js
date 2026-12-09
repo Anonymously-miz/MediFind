@@ -1,22 +1,50 @@
-// src/routes/medication.routes.js
-// Person 2 ONLY
 import express from "express";
-//import auth from "../middleware/auth.js";
-//import requireRole from "../middleware/role.js";
+import * as medicationController from "../controllers/medication.controller.js";
+import {authenticate, authorize} from "../middleware/auth.middleware.js";
+import validate from "../middleware/validate.middleware.js";
+
 import {
-  createMedication,
-  listMedications,
-  getMedication,
-  updateMedication,
-  deleteMedication,
-} from "../controllers/medication.controller.js";
+  createMedicationSchema,
+  updateMedicationSchema,
+} from "../validation/medication.validation.js";
 
 const router = express.Router();
 
-router.post("/", createMedication);
-router.get("/", listMedications);
-router.get("/:id", getMedication);
-router.patch("/:id", updateMedication);
-router.delete("/:id", deleteMedication);
+// POST /v1/medications
+// PHARMACY
+router.post(
+  "/",
+  authenticate,
+  authorize("PHARMACY"),
+  validate(createMedicationSchema),
+  medicationController.createMedication,
+);
+
+// GET /v1/medications
+// PUBLIC
+router.get("/", medicationController.getMedications);
+
+// GET /v1/medications/:id
+// BEARER
+router.get("/:id", authenticate, medicationController.getMedicationById);
+
+// PATCH /v1/medications/:id
+// PHARMACY
+router.patch(
+  "/:id",
+  authenticate,
+  authorize("PHARMACY"),
+  validate(updateMedicationSchema),
+  medicationController.updateMedication,
+);
+
+// DELETE /v1/medications/:id
+// PHARMACY
+router.delete(
+  "/:id",
+  authenticate,
+  authorize("PHARMACY"),
+  medicationController.deleteMedication,
+);
 
 export default router;

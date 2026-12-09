@@ -1,6 +1,6 @@
-
-import express from 'express';
-import cors from 'cors';
+import express from "express";
+import cors from "cors";
+import medicationRoutes from "./routes/medication.routes.js";
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import orderRoutes from './routes/order.routes.js';
@@ -23,6 +23,11 @@ app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(err.status || 500).json({ status: 'error', message: err.message || 'Internal server error' });
 });
+
+app.use("/v1/medications", medicationRoutes);
+
+app.use("/api/orders", orderRoutes);
+// app.use("/test/api/orders", testOrder)
 
 export default app;
 
