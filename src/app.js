@@ -14,6 +14,10 @@ app.get("/", (req, res) => {
   res.json({ message: "MediFind API is running" });
 });
 
+app.use('/v1/auth', authRoutes);
+app.use('/v1/users', userRoutes);
+app.use("/v1/medications", medicationRoutes);
+app.use("/api/pharmacies", pharmacyRoutes);
 app.use("/v1/orders", orderRoutes);
 
 
