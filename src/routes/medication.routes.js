@@ -1,6 +1,6 @@
 import express from "express";
 import * as medicationController from "../controllers/medication.controller.js";
-import {authenticate, authorize} from "../middleware/auth.middleware.js";
+import {protect, authorize} from "../middleware/auth.middleware.js";
 import validate from "../middleware/validate.middleware.js";
 
 import {
@@ -14,7 +14,7 @@ const router = express.Router();
 // PHARMACY
 router.post(
   "/",
-  authenticate,
+  protect,
   authorize("PHARMACY"),
   validate(createMedicationSchema),
   medicationController.createMedication,
@@ -26,13 +26,13 @@ router.get("/", medicationController.getMedications);
 
 // GET /v1/medications/:id
 // BEARER
-router.get("/:id", authenticate, medicationController.getMedicationById);
+router.get("/:id", protect, medicationController.getMedicationById);
 
 // PATCH /v1/medications/:id
 // PHARMACY
 router.patch(
   "/:id",
-  authenticate,
+  protect,
   authorize("PHARMACY"),
   validate(updateMedicationSchema),
   medicationController.updateMedication,
@@ -42,7 +42,7 @@ router.patch(
 // PHARMACY
 router.delete(
   "/:id",
-  authenticate,
+  protect,
   authorize("PHARMACY"),
   medicationController.deleteMedication,
 );

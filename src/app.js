@@ -4,6 +4,8 @@ import cors from 'cors';
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import orderRoutes from './routes/order.routes.js';
+import medicationRoutes from "./routes/medication.routes.js";
+import pharmacyRoutes from "./routes/pharmacy.routes.js";
 
 const app = express();
 
@@ -17,7 +19,7 @@ app.get("/", (req, res) => {
 app.use('/v1/auth', authRoutes);
 app.use('/v1/users', userRoutes);
 app.use("/v1/medications", medicationRoutes);
-app.use("/api/pharmacies", pharmacyRoutes);
+app.use("/v1/pharmacies", pharmacyRoutes);
 app.use("/v1/orders", orderRoutes);
 
 
